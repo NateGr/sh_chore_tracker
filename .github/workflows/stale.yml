@@ -1,6 +1,7 @@
 name: Stale Issues and PRs
 
 permissions:
+  actions: write
   issues: write
   pull-requests: write
 
