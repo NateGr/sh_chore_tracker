@@ -141,6 +141,16 @@ HACS; the prerelease must be newer than their installed stable version to be
 offered. A subsequent stable release follows the normal version selection and
 publication path. Use **dry-run** to test either mode without publishing.
 
+### Beta test builds
+
+To sample-test a branch before merging, set the branch manifest to a beta
+version such as `0.5.3b1` and publish a manual tag and GitHub pre-release.
+Readiness accepts beta versions so CI passes on the branch. A beta is an
+unreleased test build: the release workflow ignores it when choosing the next
+version (it uses the highest published stable release), so a beta manifest that
+reaches `main` does not block the next release. Prefer restoring the manifest
+before merging.
+
 ### Recovery
 
 If **Validate and tag** succeeded but **Publish** failed, use **Re-run failed
