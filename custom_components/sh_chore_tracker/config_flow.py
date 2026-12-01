@@ -32,10 +32,12 @@ from .const import (
     CONF_MONTHLY_WEEKDAY,
     CONF_PATTERN_INTERVAL,
     CONF_RECURRENCE_TYPE,
+    CONF_SNOOZE_DAYS,
     CONF_WEEKLY_DAYS,
     CONF_YEARLY_DAY,
     CONF_YEARLY_MONTH,
     CONFIG_ENTRY_VERSION,
+    DEFAULT_SNOOZE_DAYS,
     DOMAIN,
     HUB_UNIQUE_ID,
     INTERVAL_UNIT_DAYS,
@@ -118,10 +120,23 @@ class ChoreFlowMixin(Generic[_FlowResultT]):
     async def _show_basic_info(
         self, step_id: str, user_input: dict[str, Any] | None = None
     ) -> _FlowResultT:
-        """Step 1: chore name, description, and assigned person."""
+        """Step 1: chore name, description, assignee, and snooze duration."""
+        errors: dict[str, str] = {}
         if user_input is not None and CONF_CHORE_NAME in user_input:
-            self._data.update(user_input)
-            return await self.async_step_recurrence_type()
+            snooze_days = user_input.get(
+                CONF_SNOOZE_DAYS, self._merge_defaults(CONF_SNOOZE_DAYS, DEFAULT_SNOOZE_DAYS)
+            )
+            if (
+                isinstance(snooze_days, bool)
+                or not isinstance(snooze_days, (int, float))
+                or not 1 <= snooze_days <= 365
+                or int(snooze_days) != snooze_days
+            ):
+                errors["base"] = "invalid_snooze_days"
+            else:
+                self._data.update(user_input)
+                self._data[CONF_SNOOZE_DAYS] = int(snooze_days)
+                return await self.async_step_recurrence_type()
 
         schema = vol.Schema(
             {
@@ -139,9 +154,17 @@ class ChoreFlowMixin(Generic[_FlowResultT]):
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(options=self._person_options())
                 ),
+                vol.Optional(
+                    CONF_SNOOZE_DAYS,
+                    default=self._merge_defaults(CONF_SNOOZE_DAYS, DEFAULT_SNOOZE_DAYS),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1, max=365, step=1, mode=selector.NumberSelectorMode.BOX
+                    )
+                ),
             }
         )
-        return self.async_show_form(step_id=step_id, data_schema=schema)
+        return self.async_show_form(step_id=step_id, data_schema=schema, errors=errors)
 
     async def async_step_recurrence_type(
         self, user_input: dict[str, Any] | None = None

@@ -14,6 +14,7 @@ CONF_RECURRENCE_TYPE = "recurrence_type"
 CONF_PATTERN_INTERVAL = "pattern_interval"  # Unified frequency field
 CONF_INTERVAL_UNIT = "interval_unit"  # For interval recurrence: days/weeks/months/years
 CONF_ASSIGNED_PERSON = "assigned_person"
+CONF_SNOOZE_DAYS = "snooze_days"
 
 # Legacy constants (for migration compatibility)
 CONF_INTERVAL_DAYS = "interval_days"

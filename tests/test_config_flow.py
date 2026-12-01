@@ -27,7 +27,9 @@ from custom_components.sh_chore_tracker.const import (
     CONF_MONTHLY_WEEKDAY,
     CONF_PATTERN_INTERVAL,
     CONF_RECURRENCE_TYPE,
+    CONF_SNOOZE_DAYS,
     CONF_WEEKLY_DAYS,
+    DEFAULT_SNOOZE_DAYS,
     INTERVAL_UNIT_DAYS,
     MONTHLY_MODE_DAY_OF_MONTH,
     MONTHLY_MODE_ORDINAL_WEEKDAY,
@@ -167,6 +169,23 @@ class TestBasicInfoStep:
         assert result["step_id"] == "user"
         assert CONF_CHORE_NAME in result["data_schema"].schema
         assert CONF_ASSIGNED_PERSON in result["data_schema"].schema
+        assert _schema_default(result["data_schema"], CONF_SNOOZE_DAYS) == DEFAULT_SNOOZE_DAYS
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("days", [0, 366, 1.5, True])
+    async def test_invalid_snooze_duration_is_rejected(self, days):
+        flow = _make_config_flow()
+        result = await flow.async_step_user({CONF_CHORE_NAME: "Test", CONF_SNOOZE_DAYS: days})
+        assert result["step_id"] == "user"
+        assert result["errors"]["base"] == "invalid_snooze_days"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("days", [1, 7, 365])
+    async def test_snooze_duration_is_saved(self, days):
+        flow = _make_config_flow()
+        result = await flow.async_step_user({CONF_CHORE_NAME: "Test", CONF_SNOOZE_DAYS: days})
+        assert result["step_id"] == "recurrence_type"
+        assert flow._data[CONF_SNOOZE_DAYS] == days
 
     def test_person_options_show_friendly_names_and_keep_entity_ids(self):
         flow = _make_config_flow()
@@ -435,6 +454,7 @@ class TestChoreSubentryFlow:
             defaults={
                 CONF_CHORE_NAME: "Existing Chore",
                 CONF_ASSIGNED_PERSON: "person.alice",
+                CONF_SNOOZE_DAYS: 7,
             },
         )
         result = await flow._show_basic_info("user")
@@ -442,6 +462,7 @@ class TestChoreSubentryFlow:
         assert result["step_id"] == "user"
         assert _schema_default(result["data_schema"], CONF_CHORE_NAME) == "Existing Chore"
         assert _schema_default(result["data_schema"], CONF_ASSIGNED_PERSON) == "person.alice"
+        assert _schema_default(result["data_schema"], CONF_SNOOZE_DAYS) == 7
 
     @pytest.mark.asyncio
     async def test_edit_flow_allows_past_first_occurrence(self, monkeypatch):
