@@ -53,6 +53,9 @@ The hub owns chore configuration and lifecycle state. Each chore is a native con
 - **Default:** 3 days, including for existing chores
 - **Description:** Duration used by the Snooze button and by `snooze_chore` when
   `days` is omitted. Edit the chore to change it.
+- **Sensor attribute:** The main chore sensor exposes the effective value as
+  `snooze_days`, including the three-day fallback for older chores. A one-off
+  `days` override does not change this attribute or the saved setting.
 
 ### Common Scheduling Fields
 

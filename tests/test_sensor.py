@@ -6,6 +6,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from custom_components.sh_chore_tracker.const import (
+    CONF_SNOOZE_DAYS,
+    DEFAULT_SNOOZE_DAYS,
     DOMAIN,
     SUBENTRY_TYPE_CHORE,
     SUBENTRY_TYPE_SUMMARY,
@@ -179,6 +181,24 @@ def test_days_until_due_also_present_as_attribute() -> None:
     assert "days_until_due" in attrs
     assert attrs["days_until_due"] == 1
     assert value == attrs["days_until_due"]
+
+
+def test_snooze_days_attribute_defaults_for_existing_chores() -> None:
+    entity = _make_entity(datetime(2026, 5, 27))
+
+    assert entity.extra_state_attributes[CONF_SNOOZE_DAYS] == DEFAULT_SNOOZE_DAYS
+
+
+@pytest.mark.parametrize("days", [1, 7, 365])
+def test_snooze_days_attribute_reads_current_configuration(days: int) -> None:
+    entity = _make_entity(datetime(2026, 5, 27))
+    config = entity.coordinator.get_chore_data.return_value["config"]
+    config[CONF_SNOOZE_DAYS] = days
+
+    assert entity.extra_state_attributes[CONF_SNOOZE_DAYS] == days
+
+    config[CONF_SNOOZE_DAYS] = 14
+    assert entity.extra_state_attributes[CONF_SNOOZE_DAYS] == 14
 
 
 def test_original_due_date_does_not_change_sensor_calculations() -> None:

@@ -83,11 +83,15 @@ async def test_snooze_duration_edit_button_and_action_overrides(hass, freezer):
     coordinator = hass.data[DOMAIN][entry.entry_id]
     data = coordinator.get_chore_data(chore.unique_id)
     assert data["state"]["next_due_date"].date() == dt_util.now().date() + timedelta(days=8)
+    assert hass.states.get("sensor.chore_dishes").attributes["snooze_days"] == 7
 
     await hass.services.async_call(
         DOMAIN, "snooze_chore", {"entity_id": "sensor.chore_dishes", "days": 1}, blocking=True
     )
+    await hass.async_block_till_done()
     assert data["state"]["next_due_date"].date() == dt_util.now().date() + timedelta(days=9)
+    assert data["config"]["snooze_days"] == 7
+    assert hass.states.get("sensor.chore_dishes").attributes["snooze_days"] == 7
 
 
 async def test_bulk_snooze_uses_each_chores_duration(hass, freezer):
