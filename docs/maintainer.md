@@ -93,21 +93,23 @@ main; hassfest/HACS updates therefore require awareness beyond SHA pins.
 
 Merge any number of normal PRs first. Versions are not bumped in those PRs.
 For a manually tagged feature-branch beta, the manifest may temporarily use
-`X.Y.ZbN`; restore the stable manifest version before merging. The automated
-release workflow supports stable versions and RCs, not beta publication or
-release dry runs while the manifest contains a beta version.
+`X.Y.ZbN`; prefer restoring the stable manifest version before merging. The
+automated release workflow does not publish betas, but can prepare stable
+releases or RCs and run dry runs when the manifest contains a beta version.
 
 1. Open **Actions > Release > Run workflow**, selecting branch **main**.
 2. Choose **patch** (default), **minor**, or **major**. An optional explicit
    stable `X.Y.Z` version overrides the bump; leave recovery empty.
 3. Click **Run workflow**. There is no release PR or separate Publish button.
 
-The workflow starts above the higher of the manifest version and all published
-stable versions. It creates a local version-only commit, validates that exact
-candidate, and atomically pushes the commit to `main` and an annotated `vX.Y.Z`
-tag. It then publishes a GitHub release with generated notes. Add important
-breaking-change or migration details to the notes when needed; ordinary
-contributors need not maintain a duplicate changelog.
+The workflow starts above the higher of the stable manifest version and all
+published stable versions. A beta manifest is ignored; with a beta manifest and
+no published stable releases, the baseline is `0.0.0`. It creates a local
+version-only commit, validates that exact candidate, and atomically pushes the
+commit to `main` and an annotated `vX.Y.Z` tag. It then publishes a GitHub
+release with generated notes. Add important breaking-change or migration
+details to the notes when needed; ordinary contributors need not maintain a
+duplicate changelog.
 
 The workflow is manual-only: merging PRs, App-generated pushes, and tag events
 never invoke another release. App pushes can invoke ordinary CI. The per-repo
@@ -140,6 +142,16 @@ latest stable release. Testers can enable **Pre-release** for the repository in
 HACS; the prerelease must be newer than their installed stable version to be
 offered. A subsequent stable release follows the normal version selection and
 publication path. Use **dry-run** to test either mode without publishing.
+
+### Beta test builds
+
+To sample-test a branch before merging, set the branch manifest to a beta
+version such as `0.5.3b1` and publish a manual tag and GitHub pre-release.
+Readiness accepts beta versions so CI passes on the branch. A beta is an
+unreleased test build: the release workflow ignores it when choosing the next
+version (it uses the highest published stable release), so a beta manifest that
+reaches `main` does not block the next release. Prefer restoring the manifest
+before merging.
 
 ### Recovery
 
