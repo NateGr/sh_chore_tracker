@@ -208,8 +208,10 @@ data:
   reason: "Away on vacation"
 ```
 
-Use the actual entity IDs in your Home Assistant instance. The snooze duration
-is optional (default: 3 days; allowed: 1–365). Other available services include
+Use the actual entity IDs in your Home Assistant instance. Set each chore's
+snooze duration when creating or editing it (1–365 days, default 3). The
+Snooze button and actions without `days` use that setting; an action can
+override it with `days`. Other available services include
 `skip_chore`, `restore_chore`, `reset_next_due_date`, `undo_complete_chore`,
 `reassign_chore`, `create_chore`, and `list_my_chores`.
 

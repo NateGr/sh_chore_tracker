@@ -46,6 +46,7 @@ from .const import (
     CONF_MONTHLY_WEEKDAY,
     CONF_PATTERN_INTERVAL,
     CONF_RECURRENCE_TYPE,
+    CONF_SNOOZE_DAYS,
     CONF_WEEKLY_DAYS,
     CONF_YEARLY_DAY,
     CONF_YEARLY_MONTH,
@@ -1119,8 +1120,8 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     SNOOZE_CHORE_SCHEMA = vol.Schema(
         {
             vol.Required(ATTR_ENTITY_ID): cv.entity_ids,
-            vol.Optional("days", default=DEFAULT_SNOOZE_DAYS): vol.All(
-                vol.Coerce(int), vol.Range(min=1, max=365)
+            vol.Optional("days"): vol.All(
+                vol.Coerce(float), vol.In(range(1, 366)), vol.Coerce(int)
             ),
             vol.Optional("reason"): cv.string,
         }
@@ -1481,7 +1482,7 @@ async def _snooze_chore_handler(
     """Handle snoozing a chore."""
     _LOGGER.info("🔧 DEBUG: Snoozing chore %s", entity_id)
 
-    days = service_data.get("days", DEFAULT_SNOOZE_DAYS)
+    days = service_data.get("days", chore_data["config"].get(CONF_SNOOZE_DAYS, DEFAULT_SNOOZE_DAYS))
     reason = service_data.get("reason", "")
 
     state = chore_data["state"]

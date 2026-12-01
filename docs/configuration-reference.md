@@ -47,6 +47,16 @@ The hub owns chore configuration and lifecycle state. Each chore is a native con
 - **Options:** Home Assistant person entities plus `none`
 - **Description:** Person responsible for the chore.
 
+#### Snooze Duration (`snooze_days`)
+
+- **Type:** Whole number of days, from 1 to 365
+- **Default:** 3 days, including for existing chores
+- **Description:** Duration used by the Snooze button and by `snooze_chore` when
+  `days` is omitted. Edit the chore to change it.
+- **Sensor attribute:** The main chore sensor exposes the effective value as
+  `snooze_days`, including the three-day fallback for older chores. A one-off
+  `days` override does not change this attribute or the saved setting.
+
 ### Common Scheduling Fields
 
 #### Recurrence Type (`recurrence_type`)
@@ -148,7 +158,7 @@ integration files.
 Each chore device includes four button entities alongside its sensor:
 
 - **Complete** marks the chore complete and calculates the next due date.
-- **Snooze** postpones the chore by the default three days. Use the `snooze_chore` action to specify a different duration or a reason.
+- **Snooze** postpones the chore by its configured snooze duration. Use the `snooze_chore` action to override the duration or specify a reason.
 - **Skip** skips the current occurrence and moves to the next scheduled one.
 - **Reset next due date** recalculates the due date from the last completion or first occurrence and clears snooze and skip overrides.
 

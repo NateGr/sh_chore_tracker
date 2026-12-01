@@ -303,7 +303,7 @@ async def test_registered_chore_actions_require_entity(registered_hass, action):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("days", [0, 366, "invalid"])
+@pytest.mark.parametrize("days", [0, 366, 1.5, "invalid"])
 async def test_registered_snooze_rejects_invalid_duration(registered_hass, days):
     with pytest.raises(vol.Invalid):
         await registered_hass.services.async_call(
@@ -406,7 +406,7 @@ async def test_registered_actions_dispatch_validated_bulk_input(
     assert handler.await_count == 2
     assert [call.args[3] for call in handler.await_args_list] == data["entity_id"]
     if action == "snooze_chore":
-        assert handler.await_args.args[4]["days"] == 3
+        assert "days" not in handler.await_args.args[4]
 
 
 @pytest.mark.asyncio
@@ -837,6 +837,23 @@ class TestSnoozeChoreHandler:
             chore_data["state"]["next_due_date"],
             original_due + timedelta(days=DEFAULT_SNOOZE_DAYS),
         )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("override", "expected"), [(None, 7), (1, 1), (365, 365)])
+    async def test_chore_snooze_duration_and_override(self, override, expected):
+        hass = MagicMock()
+        original_due = datetime(2024, 1, 10)
+        coordinator = _make_coordinator(hass, {"next_due_date": original_due})
+        chore_data = _make_chore_data(coordinator)
+        chore_data["config"]["snooze_days"] = 7
+        service_data = {} if override is None else {"days": override}
+
+        await _snooze_chore_handler(hass, coordinator, chore_data, "sensor.test", service_data)
+
+        _assert_same_instant(
+            chore_data["state"]["next_due_date"], original_due + timedelta(days=expected)
+        )
+        assert hass.bus.async_fire.call_args.args[1]["snoozed_for_days"] == expected
 
     @pytest.mark.asyncio
     async def test_reason_stored(self):
