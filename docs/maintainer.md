@@ -165,6 +165,9 @@ If tag push succeeds but publication fails, rerun on the same branch commit with
 compatible existing prerelease is reported as already published. Lightweight or
 misplaced tags, drafts, non-prerelease releases, or an advanced branch require
 manual resolution. Never move or delete a pushed beta tag to force a retry.
+For a beta run without **recover-version**, GitHub's **Re-run failed jobs** is
+blocked to avoid allocating a different version. If no tag was pushed, dispatch
+a new run normally; otherwise dispatch with **recover-version** as above.
 
 ### Recovery
 

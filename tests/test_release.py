@@ -698,3 +698,12 @@ def test_beta_job_pushes_only_the_tag_without_force():
     assert "--atomic" not in job and "--force" not in job and "HEAD:refs/heads" not in job
     assert job.count("push origin") == 1
     assert 'push origin "refs/tags/v$VERSION"' in job
+
+
+def test_beta_job_checks_branch_without_scratch_ref_and_blocks_unsafe_rerun():
+    job = beta_job()
+    assert 'git fetch --no-tags origin "$RELEASE_REF"' in job
+    assert "git rev-parse FETCH_HEAD" in job
+    assert "refs/remotes/origin/release-candidate" not in job
+    assert '"$GITHUB_RUN_ATTEMPT" != "1" && -z "$RECOVER_VERSION"' in job
+    assert job.index('"$GITHUB_RUN_ATTEMPT"') < job.index("prepare --beta")

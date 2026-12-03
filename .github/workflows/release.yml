@@ -149,6 +149,10 @@ jobs:
           VERSION: ${{ inputs.version }}
           RECOVER_VERSION: ${{ inputs.recover-version }}
         run: |
+          if [[ "$GITHUB_RUN_ATTEMPT" != "1" && -z "$RECOVER_VERSION" ]]; then
+            echo "Dispatch a new run with recover-version to retry a pushed beta tag."
+            exit 1
+          fi
           if [[ -n "$RECOVER_VERSION" ]]; then
             python scripts/release.py recover --version "$RECOVER_VERSION" --base "$(git rev-parse HEAD)"
           else
@@ -191,8 +195,8 @@ jobs:
           CANDIDATE: ${{ steps.candidate.outputs.sha }}
           BRANCH_COMMIT: ${{ github.sha }}
         run: |
-          git fetch origin "$RELEASE_REF:refs/remotes/origin/release-candidate"
-          [[ "$(git rev-parse refs/remotes/origin/release-candidate)" == "$BRANCH_COMMIT" ]] || { echo "Branch advanced during validation; rerun Release."; exit 1; }
+          git fetch --no-tags origin "$RELEASE_REF"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$BRANCH_COMMIT" ]] || { echo "Branch advanced during validation; rerun Release."; exit 1; }
           python scripts/release.py tag-state --version "$VERSION" --candidate "$CANDIDATE"
       - name: Create narrowly scoped App token
         if: ${{ steps.tag.outputs.state == 'missing' }}
