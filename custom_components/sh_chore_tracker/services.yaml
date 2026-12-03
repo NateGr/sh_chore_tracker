@@ -53,9 +53,8 @@ snooze_chore:
               model: chore
     days:
       name: Days
-      description: Number of days to snooze (default 3)
+      description: Override the chore's configured snooze duration
       required: false
-      default: 3
       selector:
         number:
           min: 1

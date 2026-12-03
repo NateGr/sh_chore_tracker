@@ -32,10 +32,13 @@ async def use_utc(hass):
     await hass.config.async_set_time_zone("UTC")
 
 
-async def finish_interval_flow(manager, result, name):
+async def finish_interval_flow(manager, result, name, snooze_days=None):
     """Complete the shared chore creation or reconfiguration steps."""
+    basic_info = {"chore_name": name, "chore_description": "", "assigned_person": "none"}
+    if snooze_days is not None:
+        basic_info["snooze_days"] = snooze_days
     for data in (
-        {"chore_name": name, "chore_description": "", "assigned_person": "none"},
+        basic_info,
         {"recurrence_type": "interval"},
         {"pattern_interval": 2, "interval_unit": "days"},
         {"first_occurrence_date": (dt_util.now().date() + timedelta(days=1)).isoformat()},
@@ -55,6 +58,66 @@ async def create_hub(hass):
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert entry.state is ConfigEntryState.LOADED
     return entry
+
+
+async def test_snooze_duration_edit_button_and_action_overrides(hass, freezer):
+    freezer.move_to("2026-11-01T12:00:00+00:00")
+    entry = await create_hub(hass)
+    chore = entry.get_subentries_of_type(SUBENTRY_TYPE_CHORE)[0]
+    manager = hass.config_entries.subentries
+    result = await manager.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_CHORE),
+        context={"source": config_entries.SOURCE_RECONFIGURE, "subentry_id": chore.subentry_id},
+    )
+    result = await finish_interval_flow(manager, result, "Dishes", snooze_days=7)
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.subentries[chore.subentry_id].data["snooze_days"] == 7
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.chore_dishes_snooze"}, blocking=True
+    )
+    await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    data = coordinator.get_chore_data(chore.unique_id)
+    assert data["state"]["next_due_date"].date() == dt_util.now().date() + timedelta(days=8)
+    assert hass.states.get("sensor.chore_dishes").attributes["snooze_days"] == 7
+
+    await hass.services.async_call(
+        DOMAIN, "snooze_chore", {"entity_id": "sensor.chore_dishes", "days": 1}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert data["state"]["next_due_date"].date() == dt_util.now().date() + timedelta(days=9)
+    assert data["config"]["snooze_days"] == 7
+    assert hass.states.get("sensor.chore_dishes").attributes["snooze_days"] == 7
+
+
+async def test_bulk_snooze_uses_each_chores_duration(hass, freezer):
+    freezer.move_to("2026-11-01T12:00:00+00:00")
+    entry = await create_hub(hass)
+    manager = hass.config_entries.subentries
+    result = await manager.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_CHORE), context={"source": config_entries.SOURCE_USER}
+    )
+    await finish_interval_flow(manager, result, "Laundry", snooze_days=7)
+    await hass.async_block_till_done()
+
+    await hass.services.async_call(
+        DOMAIN,
+        "snooze_chore",
+        {"entity_id": ["sensor.chore_dishes", "sensor.chore_laundry"]},
+        blocking=True,
+    )
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    chores = {chore["config"]["chore_name"]: chore for chore in coordinator.chore_data.values()}
+    assert chores["Dishes"]["state"]["next_due_date"].date() == dt_util.now().date() + timedelta(
+        days=4
+    )
+    assert chores["Laundry"]["state"]["next_due_date"].date() == dt_util.now().date() + timedelta(
+        days=8
+    )
 
 
 async def get_calendar_events(hass, start, end):

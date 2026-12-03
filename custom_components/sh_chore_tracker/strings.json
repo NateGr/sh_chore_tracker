@@ -7,7 +7,8 @@
         "data": {
           "chore_name": "Chore Name",
           "chore_description": "Description",
-          "assigned_person": "Assigned Person"
+          "assigned_person": "Assigned Person",
+          "snooze_days": "Snooze Duration (days)"
         }
       },
       "recurrence_type": {
@@ -67,6 +68,7 @@
       "weekly_days_required": "Select at least one weekday.",
       "invalid_monthly_ordinal": "Choose a valid week of the month.",
       "invalid_calendar_interval": "Enter a positive interval; month and year schedules require a whole number.",
+      "invalid_snooze_days": "Enter a whole number of days between 1 and 365.",
       "invalid_date": "Enter a valid date.",
       "date_in_past": "The first due date cannot be in the past."
     },
@@ -91,7 +93,8 @@
           "data": {
             "chore_name": "Chore Name",
             "chore_description": "Description",
-            "assigned_person": "Assigned Person"
+            "assigned_person": "Assigned Person",
+            "snooze_days": "Snooze Duration (days)"
           }
         },
         "recurrence_type": {
@@ -154,6 +157,7 @@
         "weekly_days_required": "Select at least one weekday.",
         "invalid_monthly_ordinal": "Choose a valid week of the month.",
         "invalid_calendar_interval": "Enter a positive interval; month and year schedules require a whole number.",
+        "invalid_snooze_days": "Enter a whole number of days between 1 and 365.",
         "invalid_date": "Enter a valid date.",
         "date_in_past": "The first due date cannot be in the past."
       }

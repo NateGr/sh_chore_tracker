@@ -54,7 +54,8 @@ Temporarily postpone a chore for a specified number of days.
 #### Parameters
 
 - **entity_id** (required): Entity ID of the chore to snooze
-- **days** (optional): Number of days to snooze (1-365, default: 3)
+- **days** (optional): Whole number of days to snooze (1-365); overrides the
+  chore's configured snooze duration, which defaults to 3 days
 - **reason** (optional): Reason for snoozing
 
 #### Example
@@ -289,8 +290,8 @@ vol.Schema({
 ```python
 vol.Schema({
     vol.Required("entity_id"): cv.entity_ids,
-    vol.Optional("days", default=DEFAULT_SNOOZE_DAYS): vol.All(
-        vol.Coerce(int), vol.Range(min=1, max=365)
+    vol.Optional("days"): vol.All(
+        vol.Coerce(float), vol.In(range(1, 366)), vol.Coerce(int)
     ),
     vol.Optional("reason"): cv.string,
 })
