@@ -58,17 +58,26 @@ the [security policy](../.github/SECURITY.md) for vulnerability reports.
    repository **Contents: read and write**, plus required metadata read access.
    Do not grant administration or workflow-modification permissions.
 2. Install it only on `NateGr/sh_chore_tracker`.
-3. Create a GitHub environment named `release`, restricted to the branch `main`
-   using selected deployment branches. Do not permit arbitrary branches or tags.
-   No extra required reviewer is needed for the routine one-button release.
+3. Create a shared GitHub environment named `release` for main and beta releases.
+   Set deployment branches and tags to **No restriction** so beta releases work
+   from any branch, including names containing `/`. Keep required reviewers,
+   preventing self-review where possible, and approve only trusted branch
+   workflows and the code they invoke.
 4. Add environment variable `RELEASE_APP_CLIENT_ID` and environment secret
-   `RELEASE_APP_PRIVATE_KEY`. Enter the private key directly in GitHub; never
-   commit it or paste it into issues or an assistant conversation.
+   `RELEASE_APP_PRIVATE_KEY` (not a repository secret). Enter the private key
+   directly in GitHub; never commit it or paste it into issues or an assistant
+   conversation.
 
 The workflow mints a repository-scoped installation token only after validation,
-uses it for the release commit/tag push, and revokes it on job completion. The
-publish job uses the built-in token and does not check out or run repository code.
+uses it for the release commit/tag push, and revokes it on job completion.
+The main publish job uses the built-in token and does not check out or run
+repository code. The beta job uses the built-in write token to publish.
 PR CI has no release environment or write token.
+
+With no branch restriction, any branch or tag, including other workflows, can
+target the environment. Approved branch-controlled code can access its secret,
+and the App and workflow tokens have repository write access. Restrict who can
+push branches and review all code that can run with these privileges.
 
 ### Rulesets
 
@@ -85,17 +94,13 @@ PR CI has no release environment or write token.
 
 Ruleset bypass is a real privilege: GitHub cannot limit an App credential to one
 workflow merely through the bypass list. Review changes to workflows and local
-actions carefully, and keep the private key in the main-only release environment.
+actions carefully, and keep the private key in the protected release environment.
 Pinned action wrappers can still execute upstream Docker images tagged latest or
 main; hassfest/HACS updates therefore require awareness beyond SHA pins.
 
 ## Releasing
 
 Merge any number of normal PRs first. Versions are not bumped in those PRs.
-For a manually tagged feature-branch beta, the manifest may temporarily use
-`X.Y.ZbN`; prefer restoring the stable manifest version before merging. The
-automated release workflow does not publish betas, but can prepare stable
-releases or RCs and run dry runs when the manifest contains a beta version.
 
 1. Open **Actions > Release > Run workflow**, selecting branch **main**.
 2. Choose **patch** (default), **minor**, or **major**. An optional explicit
@@ -123,8 +128,8 @@ publication requires public visibility and passing HACS validation.
 To validate a feature branch before merging, select that branch and **dry-run**
 in the Release workflow. It creates and validates a local candidate based on
 that branch, without using the protected release environment or its App
-credentials. It does not test the push or publication paths. Non-dry runs and
-recovery are restricted to `main`.
+credentials. It does not test the push or publication paths. Non-dry branch runs
+are always betas; stable releases, RCs, and non-beta recovery require `main`.
 
 If `main` advances while validation runs, the push is rejected. Rerun against
 the new commit. The workflow never rebases validated code or force-pushes.
@@ -145,13 +150,24 @@ publication path. Use **dry-run** to test either mode without publishing.
 
 ### Beta test builds
 
-To sample-test a branch before merging, set the branch manifest to a beta
-version such as `0.5.3b1` and publish a manual tag and GitHub pre-release.
-Readiness accepts beta versions so CI passes on the branch. A beta is an
-unreleased test build: the release workflow ignores it when choosing the next
-version (it uses the highest published stable release), so a beta manifest that
-reaches `main` does not block the next release. Prefer restoring the manifest
-before merging.
+Run **Actions > Release** on any non-`main` branch without **dry-run**.
+The **prerelease** input is ignored: branch releases are always betas.
+Choose a bump or stable target as for a main release. The workflow selects the
+next `bN` (for example `0.5.3b1`, then `0.5.3b2`), writes the manifest only in
+a local release commit based on the branch commit, validates it, pushes its
+annotated tag, and publishes a GitHub prerelease without making it latest.
+The branch is unchanged: no manifest edit or merge is needed. Betas are ignored
+when calculating the stable release baseline. Testers enable **Pre-release** for
+the repository in HACS.
+
+If tag push succeeds but publication fails, rerun on the same branch commit with
+**recover-version** set to the full beta version, for example `0.5.3b1`. A
+compatible existing prerelease is reported as already published. Lightweight or
+misplaced tags, drafts, non-prerelease releases, or an advanced branch require
+manual resolution. Never move or delete a pushed beta tag to force a retry.
+For a beta run without **recover-version**, GitHub's **Re-run failed jobs** is
+blocked to avoid allocating a different version. If no tag was pushed, dispatch
+a new run normally; otherwise dispatch with **recover-version** as above.
 
 ### Recovery
 
@@ -186,6 +202,9 @@ Keep operational release records and credentials outside the public tree.
 
 Exercise invalid-version rejection, stale-main rejection, tag collisions, and
 publication recovery in a controlled context without moving published tags.
+After configuring the environment policy, separately authorize a controlled
+run on a throwaway beta branch to verify the live App token, branch policy, and
+publication; these cannot be verified offline.
 After publication, verify the release/tag SHA and tagged HACS/manual installation.
 For existing version-3 hubs, confirm entity identity, chores, assignments, counts,
 due dates, and completion history survive. Do not delete integration entries or
