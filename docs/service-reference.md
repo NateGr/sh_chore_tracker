@@ -71,7 +71,8 @@ data:
 #### Behavior
 
 - Updates chore status to "snoozed"
-- Pushes `next_due_date` forward by the snooze duration
+- Sets `next_due_date` to the snooze duration after today for an overdue chore,
+  or after the current due date for a chore due today or later
 - Sets snooze expiration (`snooze_until`) to the new due date
 - On snooze expiry, automatically resolves to `due`, `pending`, or `overdue` from `next_due_date`
 

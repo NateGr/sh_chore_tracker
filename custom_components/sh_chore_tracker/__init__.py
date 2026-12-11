@@ -1487,12 +1487,17 @@ async def _snooze_chore_handler(
 
     state = chore_data["state"]
 
-    # Push next_due_date forward by the snooze period (primary due-date shift)
-    current_due = _parse_state_datetime(state.get("next_due_date")) or dt_util.now()
+    now = dt_util.now()
+    current_due = _parse_state_datetime(state.get("next_due_date")) or now
     state["snooze_original_due_date"] = (
         _parse_state_datetime(state.get("snooze_original_due_date")) or current_due
     )
-    state["next_due_date"] = current_due + timedelta(days=days)
+    reference = (
+        now.replace(hour=0, minute=0, second=0, microsecond=0)
+        if current_due.date() < now.date()
+        else current_due
+    )
+    state["next_due_date"] = reference + timedelta(days=days)
 
     # Set snooze tracking fields
     state["status"] = CHORE_STATUS_SNOOZED
