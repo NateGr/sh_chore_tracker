@@ -774,7 +774,7 @@ class TestSnoozeChoreHandler:
         """next_due_date must shift forward by the snooze days."""
         hass = MagicMock()
         hass.bus.async_fire = MagicMock()
-        original_due = datetime(2024, 1, 10)
+        original_due = dt_util.now() + timedelta(days=10)
         coordinator = _make_coordinator(hass, {"next_due_date": original_due})
         chore_data = _make_chore_data(coordinator)
 
@@ -789,7 +789,7 @@ class TestSnoozeChoreHandler:
     async def test_repeated_snooze_preserves_first_scheduled_due_date(self):
         hass = MagicMock()
         hass.bus.async_fire = MagicMock()
-        original_due = datetime(2024, 1, 10)
+        original_due = dt_util.now() + timedelta(days=10)
         coordinator = _make_coordinator(hass, {"next_due_date": original_due})
         chore_data = _make_chore_data(coordinator)
 
@@ -799,6 +799,53 @@ class TestSnoozeChoreHandler:
         state = chore_data["state"]
         _assert_same_instant(state["snooze_original_due_date"], original_due)
         _assert_same_instant(state["next_due_date"], original_due + timedelta(days=5))
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("due_date", "expected_due"),
+        [
+            ("2026-10-20T00:00:00+02:00", "2026-11-01T00:00:00+02:00"),
+            ("2026-10-28T00:00:00+02:00", "2026-11-01T00:00:00+02:00"),
+            ("2026-10-29T07:15:00+02:00", "2026-11-01T07:15:00+02:00"),
+            ("2026-10-30T00:00:00+02:00", "2026-11-02T00:00:00+02:00"),
+        ],
+    )
+    async def test_snooze_reference_date(self, due_date, expected_due):
+        now = datetime.fromisoformat("2026-10-29T12:00:00+02:00")
+        original_due = datetime.fromisoformat(due_date)
+        hass = MagicMock()
+        coordinator = _make_coordinator(hass, {"next_due_date": original_due})
+        chore_data = _make_chore_data(coordinator)
+
+        with patch("custom_components.sh_chore_tracker.dt_util.now", return_value=now):
+            await _snooze_chore_handler(hass, coordinator, chore_data, "sensor.test", {"days": 3})
+
+        state = chore_data["state"]
+        assert state["next_due_date"] == datetime.fromisoformat(expected_due)
+        assert state["snooze_until"] == state["next_due_date"]
+        assert state["snooze_original_due_date"] == original_due
+        assert state["status"] == CHORE_STATUS_SNOOZED
+        assert hass.bus.async_fire.call_args.args[1]["new_due_date"] == expected_due
+
+    @pytest.mark.asyncio
+    async def test_repeated_snooze_after_expiry_keeps_original_due_date(self):
+        now = datetime.fromisoformat("2026-10-29T12:00:00+00:00")
+        original_due = now - timedelta(days=10)
+        hass = MagicMock()
+        coordinator = _make_coordinator(hass, {"next_due_date": original_due})
+        chore_data = _make_chore_data(coordinator)
+
+        with patch("custom_components.sh_chore_tracker.dt_util.now", return_value=now):
+            await _snooze_chore_handler(hass, coordinator, chore_data, "sensor.test", {"days": 1})
+        with patch(
+            "custom_components.sh_chore_tracker.dt_util.now", return_value=now + timedelta(days=3)
+        ):
+            await _snooze_chore_handler(hass, coordinator, chore_data, "sensor.test", {"days": 2})
+
+        state = chore_data["state"]
+        assert state["next_due_date"] == datetime.fromisoformat("2026-11-03T00:00:00+00:00")
+        assert state["snooze_original_due_date"] == original_due
+        assert state["snooze_count"] == 2
 
     @pytest.mark.asyncio
     async def test_snooze_until_equals_next_due_date(self):
@@ -827,7 +874,7 @@ class TestSnoozeChoreHandler:
         """When no days specified, DEFAULT_SNOOZE_DAYS should be used."""
         hass = MagicMock()
         hass.bus.async_fire = MagicMock()
-        original_due = datetime(2024, 1, 10)
+        original_due = dt_util.now() + timedelta(days=10)
         coordinator = _make_coordinator(hass, {"next_due_date": original_due})
         chore_data = _make_chore_data(coordinator)
 
@@ -842,7 +889,7 @@ class TestSnoozeChoreHandler:
     @pytest.mark.parametrize(("override", "expected"), [(None, 7), (1, 1), (365, 365)])
     async def test_chore_snooze_duration_and_override(self, override, expected):
         hass = MagicMock()
-        original_due = datetime(2024, 1, 10)
+        original_due = dt_util.now() + timedelta(days=10)
         coordinator = _make_coordinator(hass, {"next_due_date": original_due})
         chore_data = _make_chore_data(coordinator)
         chore_data["config"]["snooze_days"] = 7
